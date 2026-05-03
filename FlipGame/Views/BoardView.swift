@@ -18,7 +18,7 @@ struct BoardView: View {
                         ZStack {
                             StoneView(color: viewModel.board.rows[row][col])
 
-                            if viewModel.board.canMoveIn(row: row, col: col) {
+                            if viewModel.board.canMoveIn(row: row, col: col) && !viewModel.isAIThinking && !viewModel.isGameOver {
                                 Button {
                                     viewModel.makeMove(row: row, col: col)
                                 } label: {

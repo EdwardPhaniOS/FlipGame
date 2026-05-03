@@ -6,14 +6,23 @@
 //
 
 import Foundation
+import GameplayKit
 
 @Observable
-class Board: NSObject {
+class Board: NSObject, GKGameModel {
 //Hold model and business logic
 
     static let size: Int = 8
     var rows: [[StoneColor]]
     var currentPlayer: Player
+
+    var players: [any GKGameModelPlayer]? {
+        return Player.allPlayers
+    }
+
+    var activePlayer: (any GKGameModelPlayer)? {
+        return currentPlayer
+    }
 
     let moves: [Move] = [
         Move(row: -1, col: -1),
@@ -83,4 +92,82 @@ class Board: NSObject {
 
         currentPlayer = currentPlayer.opponent
     }
+
+    func gameModelUpdates(for player: any GKGameModelPlayer) -> [any GKGameModelUpdate]? {
+        //Provide game kit valid model to apply (valid moves)
+        var moves: [Move] = []
+
+        for row in 0..<Board.size {
+            for col in 0..<Board.size {
+                if canMoveIn(row: row, col: col) {
+                    moves.append(.init(row: row, col: col))
+                }
+            }
+        }
+
+        return moves.isEmpty ? nil : moves
+    }
+
+    func apply(_ gameModelUpdate: any GKGameModelUpdate) {
+        //Game kit apply each valid model (valid move) in copied version of game model
+        guard let move = gameModelUpdate as? Move else { return }
+        makeMove(row: move.row, col: move.col)
+    }
+
+    func getScores() -> (black: Int, white: Int) {
+        var black = 0
+        var white = 0
+
+        for row in rows {
+            for stone in row {
+                if stone == .black {
+                    black += 1
+                } else if stone == .white {
+                    white += 1
+                }
+            }
+        }
+
+        return (black, white)
+    }
+
+    func score(for player: any GKGameModelPlayer) -> Int {
+        //Game kit calculate score and store the score
+        guard let playerObj = player as? Player else { return 0 }
+
+        let scores = getScores()
+
+        var score: Int
+        if playerObj.stoneColor == .black {
+            score = scores.black - scores.white
+        } else {
+            score = scores.white - scores.black
+        }
+
+        let corners = [(0, 0), (0, 7), (7, 0), (7, 7)]
+
+        for (row, col) in corners {
+            if rows[row][col] == playerObj.stoneColor {
+                score += 10
+            } else if rows[row][col] == playerObj.opponent.stoneColor {
+                score -= 10
+            }
+        }
+
+        return score
+    }
+
+    func setGameModel(_ gameModel: GKGameModel) {
+        guard let board = gameModel as? Board else { return }
+        self.currentPlayer = board.currentPlayer
+        rows = board.rows
+    }
+
+    func copy(with zone: NSZone? = nil) -> Any {
+        //Create copied version of game model and set its state
+        let copy = Board()
+        copy.setGameModel(self)
+        return copy
+    }
+
 }

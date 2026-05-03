@@ -6,8 +6,9 @@
 //
 
 import Foundation
+import GameKit
 
-class Player: NSObject {
+class Player: NSObject, GKGameModelPlayer {
     static let allPlayers: [Player] = [
         .init(stoneColor: .black),
         .init(stoneColor: .white)
